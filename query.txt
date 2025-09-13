@@ -1,0 +1,238 @@
+-- Chapter 3:
+
+-- 1. Find the names of all instructors:
+ select name
+ from instructor;
+ 
+ -- 2. Find the department names of all instructors, and remove duplicates
+ select distinct dept_name
+ from instructor;
+
+-- 3. Find all instructors in Comp. Sci. dept
+ select name
+ from instructor
+ where dept_name = 'Comp.Sci.';
+
+-- 4. Find all instructors in Comp. Sci. dept with salary > 80000
+ select name
+ from instructor
+ where dept_name = 'Comp.Sci.' and salary > 80000;
+ 
+ -- 5. Find the Cartesian product instructor X teaches
+ select *
+ from instructor, teaches;
+
+-- 6. Find the names of all instructors who have taught some course and the course_id
+ select name, course_id
+ from instructor , teaches
+ where instructor.ID = teaches.ID;
+
+ -- 6 no. By natural join
+select name, course_id
+from instructor natural join teaches;
+ 
+-- Find the course ID, semester, year and title of each course offered by the Comp. Sci. department
+ select section.course_id, semester, year, title
+ from section, course
+ where section.course_id = course.course_id and dept_name = 'Comp.Sci.';
+
+ -- Find the names of instructors along with the the titles of courses that they teach
+ select name, title
+ from instructor natural join teaches, course
+ where teaches.course_id = course.course_id;
+
+-- 7. Find the names of all instructors in the Biology department who have taught some course and the course_id
+ select name, course_id
+ from instructor , teaches
+ where instructor.ID = teaches.ID  and instructor.dept_name = 'Biology';
+
+-- 8. Find the names of all instructors who have a higher salary than some instructor in 'Comp. Sci'.
+ select distinct T.name
+ from instructor as T, instructor as S
+ where T.salary > S.salary and S.dept_name = 'Comp.Sci.';
+ 
+ -- 9. Find the names of all instructors whose name includes the substring “ran”.
+ select name
+ from instructor
+ where name like '%ran%';
+
+-- 10. List in alphabetic order the names of all instructors 
+select distinct name
+from instructor
+order by name;
+
+-- 11. Find the names of all instructors with salary between $90,000 and $100,000 (that is, ≥ $90,000 and ≤ $100,000)
+ select name
+ from instructor
+ where salary between 90000 and 100000;
+
+-- 12. Find courses that ran in Fall 2017 or in Spring 2018
+ (select course_id from section where semester = 'Fall' and year = 2017)
+ union
+ (select course_id from section where semester = 'Spring' and year = 2018);
+
+-- 13. Find courses that ran in Fall 2017 and in Spring 2018
+ (select course_id from section where semester = 'Fall' and year = 2017)
+ intersect
+ (select course_id from section where semester = 'Spring' and year = 2018);
+
+-- 14. Find courses that ran in Fall 2017 but not in Spring 2018
+ (select course_id from section where semester = 'Fall' and year = 2017)
+ except
+ (select course_id from section where semester = 'Spring' and year = 2018);
+ 
+-- 15.  Find all instructors whose salary is null.
+select name
+from instructor
+where salary is null;
+
+-- 16. Find the average salary of instructors in the Computer Science department
+select avg (salary)
+from instructor
+where dept_name= 'Comp.Sci.';
+
+-- 17. Find the total number of instructors who teach a course in the Spring 2010 semester
+select count(distinct ID)
+from teaches
+where semester = 'Spring' and year = 2010;
+
+-- 18. Find the number of tuples in the course relation
+select count(*)
+from course;
+
+-- 19.  Find the average salary of instructors in each department
+select dept_name, avg (salary)
+from instructor
+group by dept_name;
+
+-- 20. Find the names and average salaries of all departments whose average salary is greater than 42000
+select dept_name, avg (salary)
+from instructor
+group by dept_name
+having avg (salary) > 42000;
+
+-- Total all salaries of instructors
+select sum(salary)
+from instructor;
+
+-- 21. Find courses offered in Fall 2017 and in Spring 2018
+select distinct course_id
+from section
+where semester = 'Fall' and year= 2017 and course_id in 
+(select course_id
+from section
+where semester = 'Spring' and year= 2018);
+
+-- 22. Find courses offered in Fall 2017 but not in Spring 2018
+select distinct course_id
+from section
+where semester = 'Fall' and year= 2017 and course_id  not in
+(select course_id
+from section
+where semester = 'Spring' and year= 2018);
+
+-- 23. Find the total number of (distinct) studentswho have taken course sections taught by the instructor with ID 10101
+select count(distinct ID)
+from takes
+where (course_id, sec_id, semester, year) in
+(select course_id, sec_id, semester, year
+from teaches
+where teaches.ID= 10101);
+
+-- 24. Find names of instructors with salary greater than that of some (at least one) instructor in the Biology department.
+select name
+from instructor
+where salary > some (select salary
+				 from instructor
+				 where dept_name = 'Biology');
+
+-- 25. Find the names of all instructors whose salary is greater than the salary of all instructors in the Biology department.
+select name
+from instructor
+where salary > all (select salary
+			     from instructor
+		             where dept_name = 'Biology');
+
+-- 26. Find all courses taught in both the Fall 2017 semester and in the Spring 2018 semester”
+select course_id
+from section as S
+where semester = 'Fall' and year = 2017 and exists  
+(select *
+from section as T
+where semester = 'Spring' and year= 2018 and S.course_id = T.course_id);
+
+-- 27. Find all students who have taken all courses offered in the Biology department.
+select distinct S.ID, S.name
+from student as S
+where not exists ( (select course_id
+					from course
+					where dept_name = 'Biology')
+					except
+					(select T.course_id
+					from takes as T
+					where S.ID = T.ID));
+
+-- 28. Find all courses that were offered at most once in 2017
+select T.course_id
+from course as T
+where unique (select R.course_id
+			  from section as R
+			  where T.course_id= R.course_id and R.year = 2017);
+
+-- 29. Find the average instructors’ salaries of those departments where the average salary is greater than $42,000.”
+select dept_name, avg_salary
+from (
+    select dept_name, avg(salary) as avg_salary
+    from instructor
+    group by dept_name
+) as dept_avg
+where avg_salary > 42000;
+
+-- 30. Find all departments with the maximum budget 
+with max_budget (value) as 
+    (select max(budget)
+     from department)
+select department.dept_name
+from department, max_budget
+where department.budget = max_budget.value;
+
+
+-- Modification:
+
+-- Delete all tuples in the instructor relation for those instructors associated with a department located in the Watson building.
+delete from instructor
+where dept_name in (select dept_name
+				from department
+				where building = 'Watson');
+
+-- Delete all instructors whose salary is less than the average salary of instructors
+delete from instructor
+where salary < (select avg (salary) from instructor);
+
+-- Increase salaries of instructors whose salary is over $100,000 by 3%, and all others receive a 5% raise
+update instructor
+	set salary = salary * 1.03
+	where salary > 100000;
+update instructor
+	set salary = salary * 1.05
+	where salary <= 100000;
+
+
+-- Chapter 4:
+
+-- 1. A view of instructors without their salary
+create view faculty as
+	select ID, name, dept_name
+	from instructor;
+    
+-- 2. Find all instructors in the Biology department
+select name
+from faculty
+where dept_name = 'Biology';
+
+-- 3. Create a view of department salary totals
+create view departments_total_salary(dept_name, total_salary) as
+	select dept_name, sum(salary)
+	from instructor
+	group by dept_name;
+
